@@ -601,6 +601,7 @@
   h2 { color: var(--gold2); }
   .today-date { font-family: 'Cinzel', serif; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.2em; color: var(--lav); }
   .moon-line { font-size: 1.02rem; }
+  .moon-svg { width: 1.05em; height: 1.05em; vertical-align: -0.18em; }
   button { font-family: 'Cinzel', serif; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
            border-radius: 24px; border: 1px solid rgba(193, 148, 5, 0.35); background: rgba(193, 148, 5, 0.05);
            color: var(--gold2); padding: 0.55rem 1.1rem; transition: all 0.25s ease; }
@@ -1020,8 +1021,8 @@
   });
 
   const todayDraw = phaseDraw(moonInfo.name);
-  document.getElementById("moon-line").textContent =
-    `${moonInfo.emoji} ${moonInfo.name} ~ ${todayDraw.words} today`;
+  withMoon(document.getElementById("moon-line"), moonInfo.name,
+    `${moonInfo.name} ~ ${todayDraw.words} today`);
 
   if (seasonalWeek) {
     document.getElementById("seasonal-line").textContent = `✦ ${seasonalWeek} week`;
@@ -1189,6 +1190,37 @@
     "Full Moon", "Waning Gibbous", "Last Quarter", "Waning Crescent",
   ];
 
+  function moonSvg(name) {
+    const r = 9, c = 10, k = 0.55 * r;
+    const right = (sweep) => `M${c} ${c - r} A${r} ${r} 0 0 1 ${c} ${c + r} A${k} ${r} 0 0 ${sweep} ${c} ${c - r}Z`;
+    const left = (sweep) => `M${c} ${c - r} A${r} ${r} 0 0 0 ${c} ${c + r} A${k} ${r} 0 0 ${sweep} ${c} ${c - r}Z`;
+    const lit = {
+      "New Moon": "",
+      "Waxing Crescent": right(0),
+      "First Quarter": `M${c} ${c - r} A${r} ${r} 0 0 1 ${c} ${c + r}Z`,
+      "Waxing Gibbous": right(1),
+      "Full Moon": `M${c - r} ${c} A${r} ${r} 0 1 0 ${c + r} ${c} A${r} ${r} 0 1 0 ${c - r} ${c}Z`,
+      "Waning Gibbous": left(0),
+      "Last Quarter": `M${c} ${c - r} A${r} ${r} 0 0 0 ${c} ${c + r}Z`,
+      "Waning Crescent": left(1),
+    };
+    if (!(name in lit)) return "";
+    return `<svg class="moon-svg" viewBox="0 0 20 20" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#C19405" stroke-width="1.2"/>` +
+      (lit[name] ? `<path d="${lit[name]}" fill="#C19405"/>` : "") + `</svg>`;
+  }
+
+  function withMoon(el, name, text) {
+    el.textContent = "";
+    const svg = moonSvg(name);
+    if (svg) {
+      const holder = document.createElement("span");
+      holder.innerHTML = svg;
+      el.appendChild(holder.firstChild);
+      el.appendChild(document.createTextNode(" "));
+    }
+    el.appendChild(document.createTextNode(text));
+  }
+
   function phaseEmoji(name) {
     const map = {
       "New Moon": "🌑", "Waxing Crescent": "🌒", "First Quarter": "🌓",
@@ -1220,7 +1252,7 @@
       row.className = "beat-pattern-row" + (n ? "" : " is-empty");
       const label = document.createElement("span");
       label.className = "beat-pattern-label";
-      label.textContent = phaseEmoji(name) + " " + name;
+      withMoon(label, name, name);
       const bar = document.createElement("span");
       bar.className = "beat-pattern-bar";
       bar.style.width = (n ? Math.max(6, (n / most) * 100) : 0) + "%";
@@ -1256,10 +1288,10 @@
       head.className = "beat-saved-head";
       head.innerHTML = "<span></span><span></span>";
       head.children[0].textContent = prettyDate(r.saved);
-      head.children[1].textContent = [
-        r.moon ? (r.moonEmoji ? r.moonEmoji + " " : "") + r.moon : "",
+      withMoon(head.children[1], r.moon || "", [
+        r.moon || "",
         r.mode || "",
-      ].filter(Boolean).join(" · ");
+      ].filter(Boolean).join(" · "));
       const phrase = document.createElement("p");
       phrase.className = "beat-saved-phrase";
       phrase.textContent = r.flow || (r.cards || []).map(c => c.phrase).join(". ");
